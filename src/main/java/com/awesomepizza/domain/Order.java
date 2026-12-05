@@ -43,9 +43,9 @@ public class Order {
     protected Order() {
     }
 
-    public Order(List<OrderItem> items, OrderStatus orderStatus, String orderCode, String customerNote) {
-        if (items != null) {
-            items.forEach(this::addItem);
+    public Order(List<OrderItem> orderItems, OrderStatus orderStatus, String orderCode, String customerNote) {
+        if (orderItems != null) {
+            orderItems.forEach(this::addItem);
         }
         this.orderStatus = orderStatus != null ? orderStatus : OrderStatus.PENDING;
         this.createdAt = Instant.now();

@@ -3,6 +3,7 @@ package com.awesomepizza.domain;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -31,7 +32,11 @@ public class OrderItem {
     }
 
     public OrderItem(Pizza pizza, int quantity) {
+        Objects.requireNonNull(pizza);
         this.pizza = pizza;
+        if (quantity < 1) {
+            throw new IllegalArgumentException("Quantity must be at least 1");
+        }
         this.quantity = quantity;
         this.unitPrice = pizza.getPrice();
     }
@@ -72,7 +77,7 @@ public class OrderItem {
         this.unitPrice = unitPrice;
     }
 
-    public BigDecimal getSubtotal(){
+    public BigDecimal getSubtotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 }
