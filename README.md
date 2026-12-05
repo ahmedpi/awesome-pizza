@@ -48,8 +48,8 @@ curl -X POST http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
     "items": [
-      { "pizzaId": 1, "quantity": 2 },
-      { "pizzaId": 2, "quantity": 1 }
+      { "pizzaId": "550e8400-e29b-41d4-a716-446655440000", "quantity": 2 },
+      { "pizzaId": "550e8400-e29b-41d4-a716-446655440001", "quantity": 1 }
     ],
     "customerNote": "Well done"
   }'
@@ -58,7 +58,7 @@ curl -X POST http://localhost:8080/api/v1/orders \
 Check order status:
 
 ```bash
-curl http://localhost:8080/api/v1/orders/AWP-8F3K
+curl http://localhost:8080/api/v1/orders/ORD-A1B2C3D4
 ```
 
 List pending orders (pizzaiolo queue):
@@ -70,7 +70,7 @@ curl "http://localhost:8080/api/v1/orders?status=PENDING"
 Take an order in charge:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/v1/orders/AWP-8F3K/status \
+curl -X PATCH http://localhost:8080/api/v1/orders/ORD-A1B2C3D4/status \
   -H "Content-Type: application/json" \
   -d '{ "status": "IN_PREPARATION" }'
 ```
@@ -90,3 +90,20 @@ Start the application:
 ```
 
 The service runs on `http://localhost:8080` and seeds an initial pizza menu via Flyway on startup.
+
+----
+## Implementation Progress (Personal Tracker — Remove Before Final Push)
+
+### Completed
+- [x] Project setup (Spring Initializr, Java 21, Maven, package structure)
+- [x] Domain entities & state machine (`Pizza`, `Order`, `OrderItem`, `OrderStatus`)
+- [x] Request & response DTO records (`OrderRequest`, `OrderResponse`, `OrderItemRequest`, `OrderItemResponse`, `PizzaRequest`, `PizzaResponse`, `UpdateOrderStatusRequest`)
+- [x] Repository interfaces (`OrderRepository`, `PizzaRepository`)
+- [x] Initial exception handling (`InvalidOrderStateTransitionException`, `GlobalExceptionHandler`)
+
+### Remaining
+- [ ] Service layer (`PizzaService`, `OrderService`) + remaining domain exceptions (`OrderNotFoundException`, `PizzaNotFoundException`, `OrderAlreadyInProgressException`, `DuplicatePizzaException`, `PizzaUnavailableException`)
+- [ ] REST controllers (`PizzaController`, `OrderController`)
+- [ ] `application.yml` configuration + Flyway SQL migrations (`V1__init_schema.sql`, `V2__seed_pizzas.sql`)
+- [ ] Unit tests (`OrderTest`, `OrderServiceTest`, `PizzaServiceTest`)
+- [ ] Final manual smoke test + cleanup (remove `HELP.md` and this tracker section)

@@ -1,10 +1,12 @@
 package com.awesomepizza.domain;
 
+import com.awesomepizza.exception.InvalidOrderStateTransitionException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,8 +28,8 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 
-    @Column(name = "custom_note")
-    private String customNote;
+    @Column(name = "customer_note")
+    private String customerNote;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -41,7 +43,7 @@ public class Order {
     protected Order() {
     }
 
-    public Order(List<OrderItem> items, OrderStatus orderStatus, String orderCode, String customNote) {
+    public Order(List<OrderItem> items, OrderStatus orderStatus, String orderCode, String customerNote) {
         if (items != null) {
             items.forEach(this::addItem);
         }
@@ -49,7 +51,7 @@ public class Order {
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
         this.orderCode = orderCode;
-        this.customNote = customNote;
+        this.customerNote = customerNote;
     }
 
     public UUID getId() {
@@ -85,15 +87,15 @@ public class Order {
     }
 
     public List<OrderItem> getItems() {
-        return items;
+        return Collections.unmodifiableList(items);
     }
 
-    public String getCustomNote() {
-        return customNote;
+    public String getCustomerNote() {
+        return customerNote;
     }
 
-    public void setCustomNote(String customNote) {
-        this.customNote = customNote;
+    public void setCustomerNote(String customerNote) {
+        this.customerNote = customerNote;
     }
 
     public void addItem(OrderItem item) {
@@ -101,17 +103,25 @@ public class Order {
         item.setOrder(this);
     }
 
-    public void transitionTo(OrderStatus nextStatus) {
-        //state transition logic
-        // add validation check
-
-        this.orderStatus = nextStatus;
-        this.updatedAt = Instant.now();
-    }
-
     public BigDecimal getTotalAmount() {
         return items.stream()
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void transitionTo(OrderStatus next) {
+        if (next == null) {
+            throw new IllegalArgumentException("Next status must not be null.");
+        }
+
+        if (!this.orderStatus.canTransitionTo(next)) {
+            throw new InvalidOrderStateTransitionException(
+                    String.format("Invalid order state transition from: %s to: %s, orderCode: %s",
+                            orderStatus, next, orderCode));
+
+        }
+
+        this.orderStatus = next;
+        this.updatedAt = Instant.now();
     }
 }
