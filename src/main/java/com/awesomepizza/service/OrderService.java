@@ -7,11 +7,15 @@ import com.awesomepizza.domain.Pizza;
 import com.awesomepizza.dto.OrderItemRequest;
 import com.awesomepizza.dto.OrderRequest;
 import com.awesomepizza.dto.OrderResponse;
+import com.awesomepizza.dto.UpdateOrderStatusRequest;
+import com.awesomepizza.exception.AnotherOrderInPreparationException;
+import com.awesomepizza.exception.OrderNotFoundException;
 import com.awesomepizza.exception.PizzaNotFoundException;
 import com.awesomepizza.exception.PizzaUnavailableException;
 import com.awesomepizza.repository.OrderRepository;
 import com.awesomepizza.repository.PizzaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -44,6 +48,49 @@ public class OrderService {
         return OrderResponse.from(savedOrder);
     }
 
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrders(OrderStatus status) {
+        List<Order> orders;
+
+        if (status != null) {
+            orders = orderRepository.findAllByOrderStatusOrderByCreatedAtAsc(status);
+        } else {
+            orders = orderRepository.findAllByOrderByCreatedAtAsc();
+        }
+
+        return orders.stream()
+                .map(OrderResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderByCode(String orderCode) {
+        return orderRepository.findByOrderCode(normalizeOrderCode(orderCode))
+                .map(OrderResponse::from)
+                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
+    }
+
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public OrderResponse updateOrderStatus(String orderCode, UpdateOrderStatusRequest request) {
+        OrderStatus nextStatus = request.status();
+        Order order = orderRepository.findByOrderCode(normalizeOrderCode(orderCode))
+                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
+
+        if (nextStatus == OrderStatus.IN_PREPARATION && isAnyOrderAlreadyInPreparation()) {
+            throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + orderCode);
+        }
+
+        //rejects IN_PREPARATION -> IN_PREPARATION because order.orderStatus is still IN_PREPARATION
+        order.transitionTo(nextStatus);
+
+        Order savedOrder = orderRepository.save(order);
+        return OrderResponse.from(savedOrder);
+    }
+
+    private boolean isAnyOrderAlreadyInPreparation() {
+        return orderRepository.existsByOrderStatus(OrderStatus.IN_PREPARATION);
+    }
+
     private List<OrderItem> prepareOrder(OrderRequest orderRequest, Set<UUID> uniqueIds) {
         Map<UUID, Pizza> pizzaMap = pizzaRepository.findAllById(uniqueIds)
                 .stream()
@@ -69,6 +116,10 @@ public class OrderService {
 
     private String generateOrderCode() {
         return "ORD-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeOrderCode(String orderCode) {
+        return orderCode.trim().toUpperCase(Locale.ROOT);
     }
 
     private void checkDuplicateRequestItems(OrderRequest orderRequest, Set<UUID> uniqueIds) {
