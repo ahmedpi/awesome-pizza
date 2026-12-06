@@ -7,6 +7,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -65,6 +66,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public ProblemDetail handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
         return buildProblemDetail(HttpStatus.BAD_REQUEST, "Message Not Readable", "Malformed JSON request or invalid field value");
+    }
+
+    @ExceptionHandler
+    public ProblemDetail handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
+        return buildProblemDetail(HttpStatus.BAD_REQUEST, "Method Argument Type Mismatch", ex.getMessage());
     }
 
     private ProblemDetail buildProblemDetail(HttpStatus status, String title, String detail) {
