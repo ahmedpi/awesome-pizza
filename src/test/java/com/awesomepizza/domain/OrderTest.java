@@ -14,15 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class OrderTest {
 
-    private OrderItem defaultOrderItem() {
-        Pizza pizza = new Pizza("test-pizza", "test-description", new BigDecimal("10"));
-        return new OrderItem(pizza, 1);
-    }
-
-    private Order createOrder(OrderStatus status, List<OrderItem> items) {
-        return new Order(items, status, "xxx", "some note");
-    }
-
     @ParameterizedTest(name = "{0} -> {1} should succeed")
     @CsvSource({
             "PENDING, IN_PREPARATION",
@@ -133,5 +124,14 @@ class OrderTest {
     @Test
     void givenNullOrderItems_whenCreatingOrder_shouldThrowIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new Order(null, OrderStatus.PENDING, "xxx", "some note"));
+    }
+
+    private OrderItem defaultOrderItem() {
+        Pizza pizza = new Pizza("test-pizza", "test-description", new BigDecimal("10"));
+        return new OrderItem(pizza, 1);
+    }
+
+    private Order createOrder(OrderStatus status, List<OrderItem> items) {
+        return new Order(items, status, "xxx", "some note");
     }
 }
