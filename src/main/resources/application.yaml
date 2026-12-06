@@ -1,3 +1,17 @@
 spring:
   application:
     name: awesome-pizza
+
+  datasource:
+    url: jdbc:h2:mem:awesomepizza;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  h2:
+    console:
+      enabled: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate

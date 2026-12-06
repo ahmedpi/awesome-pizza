@@ -5,10 +5,7 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "orders")
@@ -18,7 +15,7 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "order_code", nullable = false, unique = true)
+    @Column(name = "order_code", nullable = false, unique = true, length = 16)
     private String orderCode;
 
     @Enumerated(EnumType.STRING)
@@ -28,10 +25,10 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 
-    @Column(name = "customer_note")
+    @Column(name = "customer_note", length = 256)
     private String customerNote;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
@@ -44,9 +41,12 @@ public class Order {
     }
 
     public Order(List<OrderItem> orderItems, OrderStatus orderStatus, String orderCode, String customerNote) {
-        if (orderItems != null) {
-            orderItems.forEach(this::addItem);
+        Objects.requireNonNull(orderCode, "orderCode must not be null");
+        if (orderItems == null || orderItems.isEmpty()) {
+            throw new IllegalArgumentException("Order must contain at least one item");
         }
+
+        orderItems.forEach(this::addItem);
         this.orderStatus = orderStatus != null ? orderStatus : OrderStatus.PENDING;
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
@@ -60,10 +60,6 @@ public class Order {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getUpdatedAt() {
@@ -99,6 +95,7 @@ public class Order {
     }
 
     public void addItem(OrderItem item) {
+        Objects.requireNonNull(item, "Order item must not be null");
         items.add(item);
         item.setOrder(this);
     }

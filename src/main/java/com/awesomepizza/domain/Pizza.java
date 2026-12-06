@@ -16,7 +16,7 @@ public class Pizza {
     @Column(name = "name", nullable = false, unique = true)
     private String name;
 
-    @Column(name = "description", nullable = false)
+    @Column(name = "description")
     private String description;
 
     @Column(name = "price", nullable = false)
@@ -26,7 +26,7 @@ public class Pizza {
     private boolean available = true;
 
     @Version
-    private Long version; //Optimistic lock tracking parameter
+    private Long version;
 
     protected Pizza() {
     }
