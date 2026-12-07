@@ -36,12 +36,13 @@ public class PizzaService {
 
     @Transactional
     public PizzaResponse addPizza(PizzaRequest request) {
-        pizzaRepository.findByNameIgnoreCase(request.name().trim())
+        String normalizedName = request.name().trim();
+        pizzaRepository.findByNameIgnoreCase(normalizedName)
                 .ifPresent(existing -> {
                     throw new DuplicatePizzaException("Pizza already exists, name: " + request.name());
                 });
 
-        Pizza pizza = new Pizza(request.name(), request.description(), request.price());
+        Pizza pizza = new Pizza(normalizedName, request.description(), request.price());
         return PizzaResponse.from(pizzaRepository.save(pizza));
     }
 }

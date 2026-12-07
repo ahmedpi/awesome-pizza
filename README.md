@@ -104,6 +104,6 @@ The service runs on `http://localhost:8080` and seeds an initial pizza menu via 
 ### Remaining
 - [x] Service layer (`PizzaService`, `OrderService`) + remaining domain exceptions (`OrderNotFoundException`, `PizzaNotFoundException`, `OrderAlreadyInProgressException`, `DuplicatePizzaException`, `PizzaUnavailableException`)
 - [x] REST controllers (`PizzaController`, `OrderController`)
-- [ ] `application.yml` configuration + Flyway SQL migrations (`V1__init_schema.sql`, `V2__seed_pizzas.sql`)
-- [ ] Unit tests (`OrderTest`, `OrderServiceTest`, `PizzaServiceTest`)
+- [x] `application.yml` configuration + Flyway SQL migrations (`V1__init_schema.sql`, `V2__seed_pizzas.sql`)
+- [x] Unit tests (`OrderTest`, `OrderServiceTest`, `PizzaServiceTest`)
 - [ ] Final manual smoke test + cleanup (remove `HELP.md` and this tracker section)

@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
+    private static final String ORDER_CODE_PREFIX = "ORD-";
+
     private final OrderRepository orderRepository;
     private final PizzaRepository pizzaRepository;
 
@@ -80,7 +82,6 @@ public class OrderService {
             throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + orderCode);
         }
 
-        //rejects IN_PREPARATION -> IN_PREPARATION because order.orderStatus is still IN_PREPARATION
         order.transitionTo(nextStatus);
 
         Order savedOrder = orderRepository.save(order);
@@ -115,7 +116,7 @@ public class OrderService {
     }
 
     private String generateOrderCode() {
-        return "ORD-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
+        return ORDER_CODE_PREFIX + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
     }
 
     private String normalizeOrderCode(String orderCode) {
