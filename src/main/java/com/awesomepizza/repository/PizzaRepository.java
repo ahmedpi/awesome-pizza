@@ -11,6 +11,8 @@ import java.util.UUID;
 @Repository
 public interface PizzaRepository extends JpaRepository<Pizza, UUID> {
     Optional<Pizza> findByNameIgnoreCase(String name);
+
     List<Pizza> findAllByAvailableTrue();
+
     List<Pizza> findAllByAvailable(boolean available);
 }

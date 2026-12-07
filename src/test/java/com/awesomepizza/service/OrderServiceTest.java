@@ -146,9 +146,10 @@ class OrderServiceTest {
         String orderCode = "ORD-123";
         Order order = createSampleOrder(OrderStatus.PENDING, orderCode);
 
+        when(orderRepository.findAllByOrderStatusInWithLock(List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION)))
+                .thenReturn(List.of(order));
         when(orderRepository.findByOrderCode(orderCode)).thenReturn(Optional.of(order));
         when(orderRepository.save(order)).thenReturn(order);
-        when(orderRepository.existsByOrderStatus(OrderStatus.IN_PREPARATION)).thenReturn(false);
 
         UpdateOrderStatusRequest request = new UpdateOrderStatusRequest(OrderStatus.IN_PREPARATION);
 
@@ -170,7 +171,7 @@ class OrderServiceTest {
         OrderResponse response = orderService.updateOrderStatus(orderCode, request);
         assertThat(response).isNotNull();
         assertThat(response.status()).isEqualTo(OrderStatus.READY);
-        verify(orderRepository, never()).existsByOrderStatus(any());
+        verify(orderRepository, never()).findAllByOrderStatusInWithLock(any());
     }
 
     @Test
@@ -188,9 +189,10 @@ class OrderServiceTest {
     void givenAnotherOrderAlreadyInPreparation_shouldThrowAnotherOrderInPreparationException() {
         String orderCode = "ORD-123";
         Order order = createSampleOrder(OrderStatus.PENDING, orderCode);
+        Order orderInPrep = createSampleOrder(OrderStatus.IN_PREPARATION, orderCode);
 
-        when(orderRepository.findByOrderCode(orderCode)).thenReturn(Optional.of(order));
-        when(orderRepository.existsByOrderStatus(OrderStatus.IN_PREPARATION)).thenReturn(true);
+        when(orderRepository.findAllByOrderStatusInWithLock(List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION)))
+                .thenReturn(List.of(order, orderInPrep));
 
         UpdateOrderStatusRequest request = new UpdateOrderStatusRequest(OrderStatus.IN_PREPARATION);
 

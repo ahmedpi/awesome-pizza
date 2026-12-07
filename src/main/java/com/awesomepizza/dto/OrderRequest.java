@@ -9,7 +9,6 @@ import java.util.List;
 
 public record OrderRequest(
         @NotEmpty(message = "Order must contain at least one item")
-        @Valid
         List<@NotNull @Valid OrderItemRequest> items,
 
         @Size(max = 256)

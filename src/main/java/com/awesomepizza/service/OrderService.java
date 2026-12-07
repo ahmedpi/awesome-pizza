@@ -14,8 +14,9 @@ import com.awesomepizza.exception.PizzaNotFoundException;
 import com.awesomepizza.exception.PizzaUnavailableException;
 import com.awesomepizza.repository.OrderRepository;
 import com.awesomepizza.repository.PizzaRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
@@ -44,8 +45,10 @@ public class OrderService {
         checkDuplicateRequestItems(orderRequest, uniqueIds);
 
         List<OrderItem> orderItems = prepareOrder(orderRequest, uniqueIds);
+
         String orderCode = generateOrderCode();
         Order order = new Order(orderItems, OrderStatus.PENDING, orderCode, orderRequest.customerNote());
+
         Order savedOrder = orderRepository.save(order);
         return OrderResponse.from(savedOrder);
     }
@@ -72,15 +75,17 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
     }
 
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public OrderResponse updateOrderStatus(String orderCode, UpdateOrderStatusRequest request) {
         OrderStatus nextStatus = request.status();
-        Order order = orderRepository.findByOrderCode(normalizeOrderCode(orderCode))
-                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
+        String normalizedCode = normalizeOrderCode(orderCode);
 
-        if (nextStatus == OrderStatus.IN_PREPARATION && isAnyOrderAlreadyInPreparation()) {
-            throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + orderCode);
+        if (nextStatus == OrderStatus.IN_PREPARATION) {
+            ensureNoOrderInPreparation(orderCode);
         }
+
+        Order order = orderRepository.findByOrderCode(normalizedCode)
+                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
 
         order.transitionTo(nextStatus);
 
@@ -88,8 +93,15 @@ public class OrderService {
         return OrderResponse.from(savedOrder);
     }
 
-    private boolean isAnyOrderAlreadyInPreparation() {
-        return orderRepository.existsByOrderStatus(OrderStatus.IN_PREPARATION);
+    private void ensureNoOrderInPreparation(String orderCode) {
+        boolean alreadyInPreparation = orderRepository.findAllByOrderStatusInWithLock(
+                        List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION))
+                .stream()
+                .anyMatch(o -> o.getOrderStatus() == OrderStatus.IN_PREPARATION);
+
+        if (alreadyInPreparation) {
+            throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + orderCode);
+        }
     }
 
     private List<OrderItem> prepareOrder(OrderRequest orderRequest, Set<UUID> uniqueIds) {
@@ -97,22 +109,22 @@ public class OrderService {
                 .stream()
                 .collect(Collectors.toMap(Pizza::getId, pizza -> pizza));
 
-        List<OrderItem> orderItems = new ArrayList<>();
-        orderRequest.items().forEach(orderItemRequest -> {
-            Pizza pizza = pizzaMap.get(orderItemRequest.pizzaId());
-            if (pizza == null) {
-                throw new PizzaNotFoundException(String.format("Pizza not found, pizzaId: %s", orderItemRequest.pizzaId()));
-            }
+        return orderRequest.items().stream()
+                .map(item -> toOrderItem(item, pizzaMap))
+                .toList();
+    }
 
-            if (!pizza.isAvailable()) {
-                throw new PizzaUnavailableException(String.format("Pizza unavailable, pizzaId: %s", pizza.getId()));
-            }
+    private OrderItem toOrderItem(@NotNull @Valid OrderItemRequest item, Map<UUID, Pizza> pizzaMap) {
+        Pizza pizza = pizzaMap.get(item.pizzaId());
+        if (pizza == null) {
+            throw new PizzaNotFoundException(String.format("Pizza not found, pizzaId: %s", item.pizzaId()));
+        }
 
-            OrderItem orderItem = new OrderItem(pizza, orderItemRequest.quantity());
-            orderItems.add(orderItem);
-        });
+        if (!pizza.isAvailable()) {
+            throw new PizzaUnavailableException(String.format("Pizza unavailable, pizzaId: %s", pizza.getId()));
+        }
 
-        return orderItems;
+        return new OrderItem(pizza, item.quantity());
     }
 
     private String generateOrderCode() {
@@ -120,6 +132,9 @@ public class OrderService {
     }
 
     private String normalizeOrderCode(String orderCode) {
+        if (orderCode == null || orderCode.isBlank()) {
+            throw new IllegalArgumentException("Order code must not be null or blank");
+        }
         return orderCode.trim().toUpperCase(Locale.ROOT);
     }
 

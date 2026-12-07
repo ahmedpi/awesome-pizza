@@ -22,7 +22,7 @@ public class PizzaController {
 
     @GetMapping
     public ResponseEntity<List<PizzaResponse>> getPizzas(@RequestParam(required = false) Boolean available) {
-        List<PizzaResponse> pizzaResponses= pizzaService.getPizzas(available);
+        List<PizzaResponse> pizzaResponses = pizzaService.getPizzas(available);
         return ResponseEntity.ok(pizzaResponses);
     }
 
