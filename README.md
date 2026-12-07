@@ -1,6 +1,6 @@
 # Awesome Pizza - Order Management API
 
-REST API for managing customer orders and kitchen queue workflow for **Awesome Pizza** (Iteration 1 - backend service without UI or user registration).
+REST API for handling customer orders and the kitchen queue at **Awesome Pizza** (Iteration 1 - backend only, no user accounts).
 
 ## Tech Stack
 
@@ -8,24 +8,25 @@ REST API for managing customer orders and kitchen queue workflow for **Awesome P
 - Spring Boot 4.2.0 (Spring Web, Spring Data JPA, Bean Validation)
 - H2 in-memory database with Flyway migrations
 - JUnit 6, Mockito
+- Springdoc OpenAPI / Swagger UI
 
 ## Order Lifecycle
 
-Orders move sequentially through four states:
+Orders go through four states in order:
 
 `PENDING` -> `IN_PREPARATION` -> `READY` -> `COMPLETED`
 
 - **Single active order rule**: Only one order can be in `IN_PREPARATION` at a time. Trying to start a second order while one is already in preparation returns `409 Conflict`.
 - **State validation**: Backward or skipped transitions (such as `PENDING` -> `READY` or `COMPLETED` -> `IN_PREPARATION`) are rejected with `409 Conflict`.
-- **Concurrency**: `Order` uses `@Version` optimistic locking, and status transitions execute with `Isolation.SERIALIZABLE`.
+- **Concurrency**: Uses a `PESSIMISTIC_WRITE` lock when moving an order to `IN_PREPARATION` (plus `@Version` optimistic locking on `Order`) so concurrent requests can't put multiple orders in `IN_PREPARATION` at once.
 
 ## Design Notes & Trade-offs
 
-- **Internal UUIDs vs. public `orderCode`**: Entities use `UUID` primary keys internally while exposing a short `ORD-XXXXXXXX` code on the API. Since Iteration 1 has no user accounts or login, non-sequential codes prevent customers from guessing or enumerating other people's orders while keeping tracking codes easy to read.
-- **Single-active-order concurrency**: Transitions to `IN_PREPARATION` acquire a `PESSIMISTIC_WRITE` lock (`SELECT ... FOR UPDATE` ordered by `id`) across active and pending orders inside a `@Transactional` boundary, serializing concurrent kitchen requests without deadlocks and returning `409 Conflict` if an order is already in progress.
-- **State transitions inside the domain model**: Allowed transitions (`PENDING` -> `IN_PREPARATION` -> `READY` -> `COMPLETED`) live directly on `Order` rather than in `OrderService`, keeping state rules in one place and easy to cover with plain unit tests.
+- **Internal UUIDs vs. public `orderCode`**: Entities use `UUID` primary keys internally while exposing a short `ORD-XXXXXXXX` code on the API.
+- **Single-active-order concurrency**: Moving an order to `IN_PREPARATION` locks active and pending rows (`SELECT ... FOR UPDATE ordered by id`) inside a transaction. Ordering by id avoids deadlocks, and if another order is already in progress, the second request gets 409 Conflict
+- **State transitions inside the domain model**: Valid state transitions live directly inside the `Order` entity instead of `OrderService`, keeping the rules in one place.
 - **Price snapshots on order items**: `OrderItem` copies the pizza price at the time the order is placed instead of reading from `Pizza` dynamically, so later menu price updates don't alter past orders.
-- **Schema management**: Tables and seed data are managed through Flyway migrations (`V1__init_schema.sql`, `V2__seed_pizzas.sql`) with `ddl-auto: validate` rather than letting Hibernate auto-generate the schema.
+- **Schema management**: Flyway manages the tables and initial menu (`V1__init_schema.sql`, `V2__seed_pizzas.sql`), with Hibernate set to `ddl-auto: validate`.
 
 ## API Endpoints
 
@@ -33,19 +34,19 @@ Base URL: `/api/v1`
 
 ### Menu (`/api/v1/pizzas`)
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/pizzas` | List all available pizzas |
-| `POST` | `/api/v1/pizzas` | Add a new pizza to the menu |
+| Method | Endpoint | Description                                                                                |
+| :--- | :--- |:-------------------------------------------------------------------------------------------|
+| `GET` | `/api/v1/pizzas` | List pizzas (defaults to available only, supports optional `?available=true/false` filter) |
+| `POST` | `/api/v1/pizzas` | Add a new pizza to the menu                                                                |
 
 ### Orders (`/api/v1/orders`)
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/orders` | Create a new order (returns a `orderCode`) |
-| `GET` | `/api/v1/orders/{orderCode}` | Get order details and current status |
+| Method | Endpoint | Description                                                                       |
+| :--- | :--- |:----------------------------------------------------------------------------------|
+| `POST` | `/api/v1/orders` | Create a new order (returns an `orderCode`)                                       |
+| `GET` | `/api/v1/orders/{orderCode}` | Get order details and current status                                              |
 | `GET` | `/api/v1/orders` | List orders sorted by creation time (`createdAt ASC`), optional `?status=` filter |
-| `PATCH` | `/api/v1/orders/{orderCode}/status` | Update order status (`IN_PREPARATION`, `READY`, `COMPLETED`) |
+| `PATCH` | `/api/v1/orders/{orderCode}/status` | Update order status (`IN_PREPARATION`, `READY`, `COMPLETED`)                      |
 
 ### Example Requests
 
@@ -75,7 +76,7 @@ List pending orders (pizzaiolo queue):
 curl "http://localhost:8080/api/v1/orders?status=PENDING"
 ```
 
-Take an order in charge:
+Start preparing an order:
 
 ```bash
 curl -X PATCH http://localhost:8080/api/v1/orders/ORD-A1B2C3D4/status \
@@ -83,13 +84,20 @@ curl -X PATCH http://localhost:8080/api/v1/orders/ORD-A1B2C3D4/status \
   -d '{ "status": "IN_PREPARATION" }'
 ```
 
+## API Documentation (Swagger UI)
+
+Once the app is running, you can open the API docs in your browser:
+
+- **Swagger UI**: http://localhost:8080/swagger-ui/index.html
+
 ## Running the Project
 
-Run unit tests:
+Run tests:
 
 ```bash
 ./mvnw test
 ```
+*(On Windows, use `.\mvnw.cmd` instead of `./mvnw`.)*
 
 Start the application:
 
