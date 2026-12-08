@@ -148,7 +148,6 @@ class OrderServiceTest {
 
         when(orderRepository.findAllByOrderStatusInWithLock(List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION)))
                 .thenReturn(List.of(order));
-        when(orderRepository.findByOrderCode(orderCode)).thenReturn(Optional.of(order));
         when(orderRepository.save(order)).thenReturn(order);
 
         UpdateOrderStatusRequest request = new UpdateOrderStatusRequest(OrderStatus.IN_PREPARATION);

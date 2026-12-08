@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 @Service
 public class OrderService {
     private static final String ORDER_CODE_PREFIX = "ORD-";
+    private static final List<OrderStatus> LOCKABLE_STATUSES =
+            List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION);
 
     private final OrderRepository orderRepository;
     private final PizzaRepository pizzaRepository;
@@ -80,12 +82,9 @@ public class OrderService {
         OrderStatus nextStatus = request.status();
         String normalizedCode = normalizeOrderCode(orderCode);
 
-        if (nextStatus == OrderStatus.IN_PREPARATION) {
-            ensureNoOrderInPreparation(orderCode);
-        }
-
-        Order order = orderRepository.findByOrderCode(normalizedCode)
-                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
+        Order order = nextStatus == OrderStatus.IN_PREPARATION
+                ? findAndLockOrderForPreparation(orderCode, normalizedCode)
+                : findOrderOrThrow(orderCode, normalizedCode);
 
         order.transitionTo(nextStatus);
 
@@ -93,15 +92,27 @@ public class OrderService {
         return OrderResponse.from(savedOrder);
     }
 
-    private void ensureNoOrderInPreparation(String orderCode) {
-        boolean alreadyInPreparation = orderRepository.findAllByOrderStatusInWithLock(
-                        List.of(OrderStatus.PENDING, OrderStatus.IN_PREPARATION))
-                .stream()
-                .anyMatch(o -> o.getOrderStatus() == OrderStatus.IN_PREPARATION);
+    private Order findOrderOrThrow(String originalOrderCode, String normalizedCode) {
+        return orderRepository.findByOrderCode(normalizedCode)
+                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + originalOrderCode));
+    }
 
-        if (alreadyInPreparation) {
-            throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + orderCode);
+    private Order findAndLockOrderForPreparation(String originalOrderCode, String normalizedOrderCode) {
+        List<Order> activeAndPendingOrders = orderRepository.findAllByOrderStatusInWithLock(LOCKABLE_STATUSES);
+
+        Order targetOrder = null;
+        for (Order order : activeAndPendingOrders) {
+            if (order.getOrderStatus() == OrderStatus.IN_PREPARATION) {
+                throw new AnotherOrderInPreparationException("Another order is in preparation, orderCode: " + originalOrderCode);
+            }
+            if (normalizedOrderCode.equals(order.getOrderCode())) {
+                targetOrder = order;
+            }
         }
+
+        return targetOrder != null
+                ? targetOrder
+                : findOrderOrThrow(originalOrderCode, normalizedOrderCode);
     }
 
     private List<OrderItem> prepareOrderItems(OrderRequest orderRequest, Set<UUID> uniqueIds) {
