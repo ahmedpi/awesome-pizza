@@ -44,7 +44,7 @@ public class OrderService {
 
         checkDuplicateRequestItems(orderRequest, uniqueIds);
 
-        List<OrderItem> orderItems = prepareOrder(orderRequest, uniqueIds);
+        List<OrderItem> orderItems = prepareOrderItems(orderRequest, uniqueIds);
 
         String orderCode = generateOrderCode();
         Order order = new Order(orderItems, OrderStatus.PENDING, orderCode, orderRequest.customerNote());
@@ -104,7 +104,7 @@ public class OrderService {
         }
     }
 
-    private List<OrderItem> prepareOrder(OrderRequest orderRequest, Set<UUID> uniqueIds) {
+    private List<OrderItem> prepareOrderItems(OrderRequest orderRequest, Set<UUID> uniqueIds) {
         Map<UUID, Pizza> pizzaMap = pizzaRepository.findAllById(uniqueIds)
                 .stream()
                 .collect(Collectors.toMap(Pizza::getId, pizza -> pizza));
