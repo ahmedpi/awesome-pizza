@@ -44,7 +44,7 @@ Orders go through four states in order:
 
 ## Design Notes & Trade-offs
 
-- **Internal UUIDs vs. public `orderCode`**: Entities use `UUID` primary keys internally while exposing a short `ORD-XXXXXXXX` code on the API.
+- **Internal UUID vs. public `orderCode`**: `Order` uses a `UUID` primary key internally while exposing a short `ORD-XXXXXXXX` tracking code on the order API.
 - **Single-active-order concurrency**: Moving an order to `IN_PREPARATION` locks active and pending rows (`SELECT ... FOR UPDATE ordered by id`) inside a transaction. Ordering by `id` avoids deadlocks, and if another order is already in progress, the second request gets 409 Conflict.
 - **State transitions inside the domain model**: Valid state transitions live directly inside the `Order` entity instead of `OrderService`, keeping the rules in one place.
 - **Price snapshots on order items**: `OrderItem` copies the pizza price at the time the order is placed instead of reading from `Pizza` dynamically, so later menu price updates don't alter past orders.
