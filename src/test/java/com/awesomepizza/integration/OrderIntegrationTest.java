@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class OrderWorkflowIntegrationTest {
+class OrderIntegrationTest {
     private static final String ORDER_BASE_ENDPOINT = "/api/v1/orders";
 
     @Autowired
