@@ -54,7 +54,7 @@ Orders go through four states in order:
 
 Base URL: `/api/v1`
 
-### Menu (`/api/v1/pizzas`)
+### Pizzas (`/api/v1/pizzas`)
 
 | Method | Endpoint | Description                                                                                |
 | :--- | :--- |:-------------------------------------------------------------------------------------------|
