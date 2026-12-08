@@ -1,6 +1,6 @@
 package com.awesomepizza.exception;
 
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -55,12 +55,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public ProblemDetail handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
-                .collect(Collectors.toMap(FieldError::getField, error -> error.getDefaultMessage() != null ? error.getDefaultMessage() : "Invalid value"));
+                .collect(Collectors.toMap(
+                        FieldError::getField,
+                        error -> error.getDefaultMessage() != null ? error.getDefaultMessage() : "Invalid value",
+                        (existing, replacement) -> existing + "; " + replacement
+                ));
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed for one or more fields");
+        ProblemDetail problem = buildProblemDetail(HttpStatus.BAD_REQUEST, "Method Argument Not Valid", "Validation failed for one or more fields");
         problem.setProperty("errors", fieldErrors);
-        problem.setTitle("Method Argument Not Valid");
-        problem.setProperty("timestamp", Instant.now());
         return problem;
     }
 
@@ -71,12 +73,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler
     public ProblemDetail handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
-        return buildProblemDetail(HttpStatus.BAD_REQUEST, "Method Argument Type Mismatch", ex.getMessage());
+        String detail = String.format("Invalid value '%s' for parameter '%s'", ex.getValue(), ex.getName());
+        return buildProblemDetail(HttpStatus.BAD_REQUEST, "Method Argument Type Mismatch", detail);
     }
 
     @ExceptionHandler
-    public ProblemDetail handleOptimisticLockingFailureException(OptimisticLockingFailureException ex) {
-        return buildProblemDetail(HttpStatus.CONFLICT, "Concurrent Order Modification", "Order was updated by another request");
+    public ProblemDetail handleConcurrencyFailureException(ConcurrencyFailureException ex) {
+        return buildProblemDetail(HttpStatus.CONFLICT, "Concurrent Order Modification", "Order was updated or locked by another request");
     }
 
     private ProblemDetail buildProblemDetail(HttpStatus status, String title, String detail) {

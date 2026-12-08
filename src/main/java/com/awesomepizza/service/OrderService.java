@@ -14,8 +14,6 @@ import com.awesomepizza.exception.PizzaNotFoundException;
 import com.awesomepizza.exception.PizzaUnavailableException;
 import com.awesomepizza.repository.OrderRepository;
 import com.awesomepizza.repository.PizzaRepository;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,9 +70,8 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public OrderResponse getOrderByCode(String orderCode) {
-        return orderRepository.findByOrderCode(normalizeOrderCode(orderCode))
-                .map(OrderResponse::from)
-                .orElseThrow(() -> new OrderNotFoundException("Order Not Found, orderCode: " + orderCode));
+        Order order = findOrderOrThrow(orderCode, normalizeOrderCode(orderCode));
+        return OrderResponse.from(order);
     }
 
     @Transactional
@@ -125,7 +122,7 @@ public class OrderService {
                 .toList();
     }
 
-    private OrderItem toOrderItem(@NotNull @Valid OrderItemRequest item, Map<UUID, Pizza> pizzaMap) {
+    private OrderItem toOrderItem(OrderItemRequest item, Map<UUID, Pizza> pizzaMap) {
         Pizza pizza = pizzaMap.get(item.pizzaId());
         if (pizza == null) {
             throw new PizzaNotFoundException(String.format("Pizza not found, pizzaId: %s", item.pizzaId()));
