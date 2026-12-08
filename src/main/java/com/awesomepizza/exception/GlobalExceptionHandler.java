@@ -1,5 +1,6 @@
 package com.awesomepizza.exception;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -71,6 +72,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public ProblemDetail handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
         return buildProblemDetail(HttpStatus.BAD_REQUEST, "Method Argument Type Mismatch", ex.getMessage());
+    }
+
+    @ExceptionHandler
+    public ProblemDetail handleOptimisticLockingFailureException(OptimisticLockingFailureException ex) {
+        return buildProblemDetail(HttpStatus.CONFLICT, "Concurrent Order Modification", "Order was updated by another request");
     }
 
     private ProblemDetail buildProblemDetail(HttpStatus status, String title, String detail) {
