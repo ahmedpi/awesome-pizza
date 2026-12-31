@@ -85,8 +85,8 @@ src/
 - [x] Set up `QueryClientProvider` and `BrowserRouter` in `src/main.tsx`
 
 ### Phase 3: Feature Screens
-- [ ] **Navigation & Routing (`App.tsx`):** Top navbar linking `/` and `/kitchen` plus route setup
-- [ ] **Customer Menu & Cart (`/`):**
+- [x] **Navigation & Routing (`App.tsx`):** Top navbar linking `/` and `/kitchen` plus route setup
+- [x] **Customer Menu & Cart (`/`):**
   - [x] Fetch and render available pizzas (`GET /api/v1/pizzas`)
   - [x] Manage local cart state (`pizzaId -> quantity`) and customer note
   - [x] Submit order (`POST /api/v1/orders`) and redirect to `/orders/:orderCode`
