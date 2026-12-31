@@ -2,17 +2,23 @@ package com.awesomepizza.dto;
 
 import com.awesomepizza.domain.Order;
 import com.awesomepizza.domain.OrderStatus;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
 public record OrderResponse(
+        @NotNull
         List<OrderItemResponse> items,
+        @NotNull
         OrderStatus status,
+        @NotNull
         BigDecimal totalAmount,
         String customerNote,
+        @NotNull
         String orderCode,
+        @NotNull
         Instant createdAt,
         Instant updatedAt
 ) {
